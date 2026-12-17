@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eliminar Cuenta — RedTecnica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body style="background:#f8fafc; color:#0f172a; font-family:'Inter',sans-serif;">
+  <header class="navbar rm-header">
+    <div class="nav-container">
+      <a href="/" class="brand">
+        <span class="brand-badge" style="background: linear-gradient(135deg, #3b82f6, #6366f1); display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><line x1="10.5" y1="7.5" x2="6.5" y2="16.5"/><line x1="13.5" y1="7.5" x2="17.5" y2="16.5"/><line x1="8" y1="19" x2="16" y2="19"/></svg>
+        </span>
+        <span style="color:#ffffff; font-weight:800;">RedTecnica</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/" class="nav-tab" style="text-decoration:none;">Inicio</a>
+        <a href="/privacidad.html" class="nav-tab" style="text-decoration:none;">Privacidad</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width:680px; margin:40px auto; padding:32px; background:#ffffff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 10px 30px rgba(15,23,42,0.06); line-height:1.65;">
+    <h1 style="margin:0 0 8px 0; font-size:1.75rem; font-weight:800;">Solicitud de Eliminación de Cuenta — RedTecnica</h1>
+    <p style="color:#64748b; font-size:0.92rem; margin-bottom:20px;">
+      En cumplimiento de las políticas de privacidad y de Google Play (<code>cl.redtecnica.app</code>), puedes eliminar permanentemente tu cuenta y todos tus datos personales asociados (perfil, teléfono, RUT/DNI, foto, dirección y método de pago enmascarado).
+    </p>
+
+    <div style="background:#f1f5f9; border-radius:12px; padding:16px; margin-bottom:22px; font-size:0.9rem;">
+      <strong>¿Cómo eliminar tu cuenta?</strong>
+      <ul style="margin:8px 0 0 18px;">
+        <li><strong>Desde la App Android:</strong> Perfil → Seguridad y Privacidad → Eliminar Cuenta.</li>
+        <li><strong>Desde esta página web:</strong> confirma tu correo y contraseña abajo para ejecutar la eliminación inmediata.</li>
+      </ul>
+    </div>
+
+    <form id="delete-account-form" style="display:flex; flex-direction:column; gap:14px;">
+      <div>
+        <label for="del-email" style="display:block; font-weight:600; margin-bottom:6px; font-size:0.9rem;">Correo Electrónico de la Cuenta *</label>
+        <input type="email" id="del-email" required placeholder="tu@correo.cl" style="width:100%; padding:11px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem;" />
+      </div>
+      <div>
+        <label for="del-password" style="display:block; font-weight:600; margin-bottom:6px; font-size:0.9rem;">Contraseña *</label>
+        <input type="password" id="del-password" required placeholder="••••••••" style="width:100%; padding:11px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem;" />
+      </div>
+      <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.86rem; color:#475569;">
+        <input type="checkbox" id="del-confirm" required style="margin-top:4px;" />
+        <span>Entiendo que esta acción es permanente y eliminará mi perfil y datos de RedTecnica.</span>
+      </label>
+      <button type="submit" style="padding:12px 18px; border:none; border-radius:10px; background:#dc2626; color:#ffffff; font-weight:700; font-size:0.95rem; cursor:pointer;">
+        Eliminar Mi Cuenta Permanentemente
+      </button>
+      <div id="del-status" style="font-size:0.9rem; font-weight:600; margin-top:4px;"></div>
+    </form>
+  </main>
+
+  <script>
+    const API_BASE = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+      ? 'http://localhost:3000/api/v1/nosql'
+      : 'https://redtecnica-backend.onrender.com/api/v1/nosql';
+
+    document.getElementById('delete-account-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('del-status');
+      const email = document.getElementById('del-email').value.trim().toLowerCase();
+      const password = document.getElementById('del-password').value;
+
+      statusEl.style.color = '#2563eb';
+      statusEl.textContent = 'Validando credenciales...';
+
+      try {
+        const loginRes = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const loginData = await loginRes.json();
+        if (!loginRes.ok || !loginData.ok || !loginData.account || !loginData.accessToken) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = loginData.message || 'Credenciales incorrectas o cuenta no encontrada. Si creaste la cuenta con Google/Meta, escribe a contacto@redtecnica.cl desde ese correo.';
+          return;
+        }
+
+        statusEl.textContent = 'Eliminando cuenta...';
+        const delRes = await fetch(`${API_BASE}/accounts/${encodeURIComponent(loginData.account.id)}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${loginData.accessToken}`,
+          },
+        });
+        const delData = await delRes.json();
+        if (delRes.ok && delData.ok) {
+          localStorage.removeItem('profesearch_v5_active_account');
+          localStorage.removeItem('profesearch_active_account');
+          sessionStorage.removeItem('redtecnica_jwt');
+          statusEl.style.color = '#059669';
+          statusEl.textContent = '✅ Tu cuenta y tus datos han sido eliminados permanentemente de RedTecnica.';
+          e.target.reset();
+        } else {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = delData.message || 'No se pudo completar la eliminación.';
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Error de conexión con el servidor. Intenta nuevamente en unos segundos.';
+      }
+    });
+  </script>
+</body>
+</html>
